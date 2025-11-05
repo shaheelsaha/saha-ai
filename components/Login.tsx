@@ -50,14 +50,11 @@ const Login: React.FC<LoginProps> = ({ navigateToRegister }) => {
             <ParticleNetwork />
             <div className="relative z-10 w-full flex flex-col items-center">
                 <div className="text-center mb-8">
-                    <h1 className="text-4xl md:text-5xl font-bold">
-                        LET'S <span className="text-[#00FFC2]">CONNECT</span>
+                    <h1 className="text-4xl md:text-5xl font-bold text-white">
+                        Login
                     </h1>
-                    <h2 className="text-2xl md:text-3xl font-semibold text-white mt-2">
-                        WITH SPHERE ECOSYSTEM
-                    </h2>
                     <p className="text-gray-400 mt-4 max-w-md mx-auto">
-                        Seamlessly Enhance The Future Through Our Sphere Technology
+                        experience the powerful AI solution for real estate.
                     </p>
                 </div>
 
