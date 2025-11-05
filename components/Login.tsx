@@ -1,5 +1,5 @@
-
-import React, { useState } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 // FIX: Refactor Firebase calls to v8 compat syntax.
 // import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../firebaseConfig';
@@ -11,11 +11,11 @@ interface LoginProps {
 }
 
 const Login: React.FC<LoginProps> = ({ navigateToRegister }) => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [passwordVisible, setPasswordVisible] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [email, setEmail] = React.useState('');
+    const [password, setPassword] = React.useState('');
+    const [passwordVisible, setPasswordVisible] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
+    const [loading, setLoading] = React.useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

@@ -1,5 +1,5 @@
-
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 // FIX: Refactor Firebase calls to v8 compat syntax.
 import firebase from 'firebase/compat/app';
 import { auth, db } from './firebaseConfig';
@@ -10,8 +10,7 @@ import Settings from './components/Settings';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Schedule from './components/Schedule';
-import Connections from './components/Connections';
-import Persona from './components/Persona';
+import { Connections } from './components/Connections';
 import SuccessPage from './components/Success'; // Import the new SuccessPage component
 import { Page, Post } from './types';
 // FIX: Refactor Firebase calls to v8 compat syntax.
@@ -25,12 +24,12 @@ const App: React.FC = () => {
     }
 
     // FIX: Refactor Firebase calls to v8 compat syntax.
-    const [user, setUser] = useState<firebase.User | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [currentPage, setCurrentPage] = useState<Page>(Page.LOGIN);
-    const scheduledPostsRef = useRef<Post[]>([]);
+    const [user, setUser] = React.useState<firebase.User | null>(null);
+    const [loading, setLoading] = React.useState<boolean>(true);
+    const [currentPage, setCurrentPage] = React.useState<Page>(Page.LOGIN);
+    const scheduledPostsRef = React.useRef<Post[]>([]);
 
-    useEffect(() => {
+    React.useEffect(() => {
         // FIX: Refactor Firebase calls to v8 compat syntax.
         const unsubscribe = auth.onAuthStateChanged((currentUser) => {
             setUser(currentUser);
@@ -45,7 +44,7 @@ const App: React.FC = () => {
     }, []);
 
     // Automatic webhook publishing engine - REWRITTEN FOR STABILITY
-    useEffect(() => {
+    React.useEffect(() => {
         if (!user) return;
 
         // 1. Set up a listener that keeps our ref updated with the latest scheduled posts.
@@ -149,12 +148,12 @@ const App: React.FC = () => {
     }, [user]);
 
 
-    const handleLogout = useCallback(() => {
+    const handleLogout = React.useCallback(() => {
         // FIX: Refactor Firebase calls to v8 compat syntax.
         auth.signOut().catch((error) => console.error("Logout failed", error));
     }, []);
 
-    const navigate = useCallback((page: Page) => {
+    const navigate = React.useCallback((page: Page) => {
         setCurrentPage(page);
     }, []);
 
@@ -187,8 +186,6 @@ const App: React.FC = () => {
                 return <Settings user={user} />;
             case Page.CONNECTIONS:
                 return <Connections />;
-            case Page.PERSONA:
-                return <Persona user={user} />;
             default:
                 return <Schedule />;
         }

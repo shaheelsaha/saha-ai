@@ -1,11 +1,17 @@
-
-import React from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 
 export const InstagramIcon: React.FC<{ className?: string, style?: React.CSSProperties }> = ({ className, style }) => (
-    <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+    <svg className={className} style={style} viewBox="0 0 24 24">
+        <defs>
+            <radialGradient id="ig-grad" cx="0.3" cy="1" r="1">
+                <stop offset="0" stop-color="#FFD974" />
+                <stop offset="0.2" stop-color="#F7A94D" />
+                <stop offset="0.5" stop-color="#D92E7F" />
+                <stop offset="1" stop-color="#515BD4" />
+            </radialGradient>
+        </defs>
+        <path fill="url(#ig-grad)" d="M12 2c-2.717 0-3.056.01-4.122.06-1.065.05-1.79.217-2.428.465a4.898 4.898 0 0 0-1.772 1.153 4.9 4.9 0 0 0-1.153 1.772c-.247.638-.415 1.363-.465 2.428C2.01 8.944 2 9.283 2 12s.01 3.056.06 4.122c.05 1.065.218 1.79.465 2.428a4.898 4.898 0 0 0 1.153 1.772 4.9 4.9 0 0 0 1.772 1.153c.638.247 1.363.415 2.428.465C8.944 21.99 9.283 22 12 22s3.056-.01 4.122-.06c1.065-.05 1.79-.218 2.428-.465a4.898 4.898 0 0 0 1.772-1.153 4.9 4.9 0 0 0 1.153-1.772c.247-.638.415-1.363.465-2.428C21.99 15.056 22 14.717 22 12s-.01-3.056-.06-4.122c-.05-1.065-.218-1.79-.465-2.428a4.898 4.898 0 0 0-1.153-1.772 4.9 4.9 0 0 0-1.772-1.153c-.638-.247-1.363-.415-2.428-.465C15.056 2.01 14.717 2 12 2zm0 1.8c2.64 0 2.944.01 3.98.057.975.045 1.505.207 1.857.344.466.182.79.398 1.15.758.36.36.576.683.758 1.15.137.352.3.882.344 1.857.048 1.036.058 1.34.058 3.98s-.01 2.944-.058 3.98c-.044.975-.207 1.505-.344 1.857a3.097 3.097 0 0 1-.758 1.15 3.097 3.097 0 0 1-1.15.758c-.352.137-.882.3-1.857.344-1.036.048-1.34.058-3.98.058s-2.944-.01-3.98-.058c-.975-.044-1.505-.207-1.857-.344a3.097 3.097 0 0 1-1.15-.758 3.097 3.097 0 0 1-.758-1.15c-.137-.352-.3-.882-.344-1.857-.048-1.036-.058-1.34-.058-3.98s.01-2.944.058-3.98c.044-.975.207-1.505.344-1.857.182-.466.398-.79.758-1.15.36-.36.683-.576 1.15-.758.352-.137.882-.3 1.857-.344C9.056 3.81 9.36 3.8 12 3.8zm0 3.6a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 7.4a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6zm6.3-8.8a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/>
     </svg>
 );
 
@@ -30,7 +36,7 @@ export const TikTokIcon: React.FC<{ className?: string, style?: React.CSSPropert
 
 export const ThreadsIcon: React.FC<{ className?: string, style?: React.CSSProperties }> = ({ className, style }) => (
     <svg className={className} style={style} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M13.252 8.35a.626.626 0 0 0-.623.626v1.956c-.575-.54-1.33-.87-2.176-.87-1.72 0-3.124 1.403-3.124 3.127 0 1.723 1.404 3.127 3.124 3.127 1.05 0 1.962-.524 2.536-1.325.04.39.062.786.062 1.18h.207c.05 0 .09-.002.131-.005a.626.626 0 0 0 .546-.62v-7.17a.626.626 0 0 0-.585-.626l-.004.002zm-2.8 7.429c-1.292 0-2.34-1.05-2.34-2.343s1.048-2.343 2.34-2.343c.42 0 .813.11 1.15.31v4.062c-.4.202-.795.31-1.15.31zM12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm6.124 13.882c-.378 1.44-1.31 2.67-2.64 3.44-1.25.72-2.73.93-4.2.93-2.12 0-4.13-.7-5.62-2.02a.626.626 0 0 1 .84-1.02c1.3 1.14 3.03 1.76 4.81 1.76 1.13 0 2.27-.16 3.26-.6.99-.44 1.75-1.36 2.06-2.52.27-1.01.1-2.1-.47-3.03-.58-.93-1.5-1.6-2.6-1.92-1.3-.39-2.7-.26-3.95.33l-.22.1a.626.626 0 0 1-.7-.25 5.03 5.03 0 0 1-.5-2.22c.16-.01.32-.02.48-.02 1.4 0 2.7.43 3.8.92 1.5.68 2.6 1.9 3.1 3.4.5 1.5.3 3.2-.5 4.5z"/>
+      <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zM13.252 8.35a.626.626 0 0 1 .585.626v7.17a.626.626 0 0 1-1.171.395c-.04-.055-.06-.115-.06-.175h-.207c0-.394-.022-.79-.062-1.18-.574.8-1.486 1.325-2.536 1.325-1.72 0-3.124-1.404-3.124-3.127s1.404-3.127 3.124-3.127c.846 0 1.601.33 2.176.87V8.976a.626.626 0 0 1 .625-.626zm-2.8 7.429c-1.292 0-2.34-1.05-2.34-2.343s1.048-2.343 2.34-2.343c.42 0 .813.11 1.15.31v4.062c-.4.202-.795.31-1.15.31z"/>
     </svg>
 );
 
@@ -78,7 +84,7 @@ export const LockIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 export const EyeIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+    <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542 7z" /></svg>
 );
 
 export const EyeOffIcon: React.FC<{ className?: string }> = ({ className }) => (

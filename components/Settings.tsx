@@ -1,5 +1,5 @@
-
-import React, { useState } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 // FIX: Refactor Firebase calls to v8 compat syntax.
 import firebase from 'firebase/compat/app';
 
@@ -8,10 +8,10 @@ interface SettingsProps {
 }
 
 const Settings: React.FC<{ user: firebase.User }> = ({ user }) => {
-    const [fullName, setFullName] = useState(user.displayName || '');
-    const [newPassword, setNewPassword] = useState('');
-    const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [fullName, setFullName] = React.useState(user.displayName || '');
+    const [newPassword, setNewPassword] = React.useState('');
+    const [message, setMessage] = React.useState<{ type: 'success' | 'error'; text: string } | null>(null);
+    const [loading, setLoading] = React.useState(false);
 
     const userAvatar = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || user.email || 'U')}&background=EBF4FF&color=4299E1&bold=true`;
 

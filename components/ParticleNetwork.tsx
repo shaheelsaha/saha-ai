@@ -1,10 +1,10 @@
-
-import React, { useRef, useEffect } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 
 const ParticleNetwork: React.FC = () => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
-    useEffect(() => {
+    React.useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
 

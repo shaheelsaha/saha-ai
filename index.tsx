@@ -1,5 +1,5 @@
-
-import React from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 

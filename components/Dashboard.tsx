@@ -1,4 +1,5 @@
-import React from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 
 const Dashboard: React.FC = () => {
     return (

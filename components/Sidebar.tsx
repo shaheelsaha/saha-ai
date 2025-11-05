@@ -1,7 +1,7 @@
-
-import React from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 import { Page } from '../types';
-import { AnalyticsIcon, ChevronDownIcon, ConnectionsIcon, ConversationIcon, DashboardIcon, MyBoostedShotsIcon, MyCollectionsIcon, PersonaIcon, ScheduleIcon, SettingsIcon } from './icons';
+import { ChevronDownIcon, ConnectionsIcon, DashboardIcon, ScheduleIcon, SettingsIcon } from './icons';
 
 interface SidebarProps {
     navigate: (page: Page) => void;
@@ -42,7 +42,7 @@ const Sidebar: React.FC<SidebarProps> = ({ navigate, currentPage }) => {
         <aside className="w-64 bg-[#1C1C24] text-white p-4 flex flex-col flex-shrink-0">
             <div className="flex items-center mb-8 px-2">
                 <div className="bg-white rounded-md p-1.5 mr-2">
-                    <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C8.963 0 6.206 1.63 4.5 4.042c-2.32 3.28-2.32 8.634 0 11.916C6.206 18.37 8.963 20 12 20s5.794-1.63 7.5-4.042c2.32-3.28 2.32-8.634 0-11.916C17.794 1.63 15.037 0 12 0zm0 18c-3.309 0-6-2.691-6-6s2.691-6 6-6 6 2.691 6 6-2.691 6-6 6z"/><path d="M12 4c-4.411 0-8 3.589-8 8s3.589 8 8 8 8-3.589 8-8-3.589-8-8-8zm0 14c-3.309 0-6-2.691-6-6s2.691-6 6-6 6 2.691 6 6-2.691 6-6 6z"/></svg>
+                    <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C8.963 0 6.206 1.63 4.5 4.042c-2.32 3.28-2.32 8.634 0 11.916C6.206 18.37 8.963 20 12 20s5.794-1.63 7.5-4.042c2.32-3.28 2.32-8.634 0-11.916C17.794 1.63 15.037 0 12 0zm0 18c-3.309 0-6-2.691-6-6s2.691-6 6-6 6 2.691 6 6-2.691 6-6 6z"/><path d="M12 4c-4.411 0-8 3.589-8 8s3.589 8 8 8 8-3.589 8-8-3.589-8-8 8zm0 14c-3.309 0-6-2.691-6-6s2.691-6 6-6 6 2.691 6 6-2.691 6-6 6z"/></svg>
                 </div>
                 <h1 className="text-xl font-bold">SocialMedia</h1>
             </div>
@@ -50,14 +50,9 @@ const Sidebar: React.FC<SidebarProps> = ({ navigate, currentPage }) => {
             <nav className="flex-1 space-y-2">
                 <NavLink page={Page.DASHBOARD} currentPage={currentPage} navigate={navigate} icon={<DashboardIcon />} label="Dashboard" isSub />
                 <NavLink page={Page.SCHEDULE} currentPage={currentPage} navigate={navigate} icon={<ScheduleIcon />} label="Schedule" />
-                <NavLink page={Page.CONVERSATION} currentPage={currentPage} navigate={navigate} icon={<ConversationIcon />} label="Conversation" hasNotification />
-                <NavLink page={Page.ANALYTICS} currentPage={currentPage} navigate={navigate} icon={<AnalyticsIcon />} label="Analytics" />
                 
                 <div className="pt-6 space-y-2">
-                     <NavLink page={Page.COLLECTIONS} currentPage={currentPage} navigate={navigate} icon={<MyCollectionsIcon />} label="My Collections" />
-                     <NavLink page={Page.BOOSTED} currentPage={currentPage} navigate={navigate} icon={<MyBoostedShotsIcon />} label="My Boosted Shots" />
                      <NavLink page={Page.CONNECTIONS} currentPage={currentPage} navigate={navigate} icon={<ConnectionsIcon />} label="Add Profile" />
-                     <NavLink page={Page.PERSONA} currentPage={currentPage} navigate={navigate} icon={<PersonaIcon />} label="AI Persona" />
                      <NavLink page={Page.SETTINGS} currentPage={currentPage} navigate={navigate} icon={<SettingsIcon />} label="Setting" />
                 </div>
             </nav>

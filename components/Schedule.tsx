@@ -1,7 +1,7 @@
-
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 import { GoogleGenAI } from '@google/genai';
-import { ChevronLeftIcon, ChevronRightIcon, UploadIcon, XIcon, TwitterIcon, LinkedInIcon, DribbbleIcon, FileIcon, InstagramIcon, FacebookIcon, TikTokIcon, ThreadsIcon, YouTubeIcon, PlayIcon, EditIcon, TrashIcon, SparklesIcon, CheckCircleIcon, AlertTriangleIcon } from './icons';
+import { ChevronLeftIcon, ChevronRightIcon, UploadIcon, XIcon, TwitterIcon, LinkedInIcon, DribbbleIcon, FileIcon, InstagramIcon, FacebookIcon, TikTokIcon, ThreadsIcon, YouTubeIcon, PlayIcon, EditIcon, TrashIcon, SparklesIcon, CheckCircleIcon, AlertTriangleIcon, PlusIcon, InfoIcon } from './icons';
 import { Post, SocialPlatform, Persona } from '../types';
 import { db, storage, auth } from '../firebaseConfig';
 // FIX: Refactor Firebase calls to v8 compat syntax.
@@ -23,74 +23,79 @@ const fileToGenerativePart = async (file: File) => {
 
 
 const platformDetails: { [key in SocialPlatform]: { icon: React.FC<{className?: string}>, color: string } } = {
-    [SocialPlatform.TWITTER]: { icon: TwitterIcon, color: 'bg-sky-500' },
-    [SocialPlatform.LINKEDIN]: { icon: LinkedInIcon, color: 'bg-blue-700' },
-    [SocialPlatform.DRIBBBLE]: { icon: DribbbleIcon, color: 'bg-pink-500' },
-    [SocialPlatform.INSTAGRAM]: { icon: InstagramIcon, color: 'bg-pink-600' },
     [SocialPlatform.FACEBOOK]: { icon: FacebookIcon, color: 'bg-blue-800' },
+    [SocialPlatform.INSTAGRAM]: { icon: InstagramIcon, color: 'bg-pink-600' },
+    [SocialPlatform.LINKEDIN]: { icon: LinkedInIcon, color: 'bg-blue-700' },
     [SocialPlatform.THREADS]: { icon: ThreadsIcon, color: 'bg-black' },
-    [SocialPlatform.YOUTUBE]: { icon: YouTubeIcon, color: 'bg-red-600' },
+    [SocialPlatform.TWITTER]: { icon: TwitterIcon, color: 'bg-sky-500' },
     [SocialPlatform.TIKTOK]: { icon: TikTokIcon, color: 'bg-black' },
+    [SocialPlatform.YOUTUBE]: { icon: YouTubeIcon, color: 'bg-red-600' },
+    [SocialPlatform.DRIBBBLE]: { icon: DribbbleIcon, color: 'bg-pink-500' },
 };
 
-type UploadWizardProps = {
+type PostEditorProps = {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (postData: Omit<Post, 'id' | 'userId'>, newMediaFiles: File[], existingMediaUrls: string[]) => void;
     initialData?: Post | null;
     initialDate?: Date;
     isUploading: boolean;
+    connectedPlatforms: SocialPlatform[];
 };
 
-const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSubmit, initialData, initialDate, isUploading }) => {
-    const [step, setStep] = useState(1);
-    const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-    const [mediaPreviews, setMediaPreviews] = useState<{ file?: File; url: string; type: 'image' | 'video' | 'other' }[]>([]);
-    const [caption, setCaption] = useState('');
-    const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>([]);
-    const [tags, setTags] = useState<string[]>([]);
-    const [tagInput, setTagInput] = useState('');
-    const [scheduledAt, setScheduledAt] = useState(initialDate || new Date());
-    const [isGenerating, setIsGenerating] = useState(false);
-    
+const PostEditorModal: React.FC<PostEditorProps> = ({ isOpen, onClose, onSubmit, initialData, initialDate, isUploading, connectedPlatforms }) => {
+    const [mediaFiles, setMediaFiles] = React.useState<File[]>([]);
+    const [mediaPreviews, setMediaPreviews] = React.useState<{ file?: File; url: string; type: 'image' | 'video' | 'other' }[]>([]);
+    const [caption, setCaption] = React.useState('');
+    const [selectedPlatforms, setSelectedPlatforms] = React.useState<SocialPlatform[]>([]);
+    const [scheduledAt, setScheduledAt] = React.useState(initialDate || new Date());
+    const [isGenerating, setIsGenerating] = React.useState(false);
+    const [publishMode, setPublishMode] = React.useState<'schedule' | 'now'>('schedule');
+    const [errors, setErrors] = React.useState<{ platform?: string; caption?: string; schedule?: string }>({});
+
     const isEditing = !!initialData;
 
-    const resetWizard = useCallback(() => {
-        setStep(1);
+    const resetForm = React.useCallback(() => {
         setMediaFiles([]);
         setMediaPreviews([]);
         setCaption('');
         setSelectedPlatforms([]);
-        setTags([]);
-        setTagInput('');
         setScheduledAt(initialDate || new Date());
+        setPublishMode('schedule');
+        setErrors({});
     }, [initialDate]);
     
-    useEffect(() => {
+    React.useEffect(() => {
         if (isOpen) {
             if (initialData) {
                 // Editing mode
                 setCaption(initialData.caption);
                 setSelectedPlatforms(initialData.platforms);
-                setTags(initialData.tags || []);
                 setScheduledAt(new Date(initialData.scheduledAt));
+                 // Simple check to determine initial publish mode
+                if (new Date(initialData.scheduledAt) < new Date(Date.now() + 60000)) { // If scheduled in the past or within a minute
+                    setPublishMode('now');
+                } else {
+                    setPublishMode('schedule');
+                }
+
                 const existingPreviews = initialData.mediaUrls.map(url => ({
                     url,
-                    type: url.includes('.mp4') || url.includes('video') ? 'video' : 'image' as any, // Simple type check
+                    type: url.includes('.mp4') || url.includes('video') ? 'video' : 'image' as any,
                 }));
                 setMediaPreviews(existingPreviews);
                 setMediaFiles([]);
             } else {
                 // Creating mode
-                resetWizard();
+                resetForm();
                 setScheduledAt(initialDate || new Date());
             }
         }
-    }, [isOpen, initialData, initialDate, resetWizard]);
+    }, [isOpen, initialData, initialDate, resetForm]);
 
 
     // Generate previews when mediaFiles change
-    useEffect(() => {
+    React.useEffect(() => {
         const newFilePreviews = mediaFiles.map(file => {
             let type: 'image' | 'video' | 'other' = 'other';
             if (file.type.startsWith('image/')) type = 'image';
@@ -108,9 +113,9 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
              url, type: url.includes('.mp4') || url.includes('video') ? 'video' : 'image' as any
         })) : [];
 
-        // Filter out duplicates if a file is re-added
+        // This ensures existing previews are not duplicated
         const combinedPreviews = [
-            ...mediaPreviews.filter(p => p.url.startsWith('http')), // Keep existing URLs
+            ...mediaPreviews.filter(p => p.url.startsWith('http')), // Keep existing URLs from initialData
             ...newFilePreviews
         ];
 
@@ -124,9 +129,14 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mediaFiles]);
 
+    const mediaType = React.useMemo(() => {
+        if (mediaPreviews.length === 0) return null;
+        return mediaPreviews.some(p => p.type === 'video') ? 'Video' : 'Image';
+    }, [mediaPreviews]);
+
 
     const handleClose = () => {
-        resetWizard();
+        resetForm();
         onClose();
     };
     
@@ -144,15 +154,6 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
         }
     };
 
-
-    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault();
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        if (e.dataTransfer.files) {
-            setMediaFiles(prev => [...prev, ...Array.from(e.dataTransfer.files)]);
-        }
-    };
-
     const togglePlatform = (platform: SocialPlatform) => {
         setSelectedPlatforms(prev => 
             prev.includes(platform) 
@@ -161,74 +162,27 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
         );
     };
 
-    const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if ((e.key === ',' || e.key === 'Enter') && tagInput.trim() !== '') {
-            e.preventDefault();
-            if (!tags.includes(tagInput.trim())) {
-                setTags(prev => [...prev, tagInput.trim()]);
-            }
-            setTagInput('');
-        }
-    };
-
-    const removeTag = (tagToRemove: string) => {
-        setTags(prev => prev.filter(tag => tag !== tagToRemove));
-    };
-
-    const handleGenerateCaption = async () => {
-        const imageFile = mediaPreviews.find(p => p.type === 'image')?.file;
-        if (!imageFile) {
-            alert("Please upload an image first to generate a caption.");
-            return;
-        }
-
-        setIsGenerating(true);
-        setCaption('');
-        try {
-            const user = auth.currentUser;
-            if (!user) throw new Error("User not authenticated");
-
-            // Fetch user's persona
-            let systemInstruction = "Write a short, engaging social media caption for this image.";
-            // FIX: Refactor Firebase calls to v8 compat syntax.
-            const personaQuery = db.collection('personas').where("userId", "==", user.uid).limit(1);
-            const personaSnapshot = await personaQuery.get();
-
-            if (!personaSnapshot.empty) {
-                const personaData = personaSnapshot.docs[0].data() as Persona;
-                let instruction = personaData.characteristics;
-                if (personaData.avoid) {
-                    instruction += `\n\nIMPORTANT INSTRUCTIONS: ${personaData.avoid}`;
-                }
-                systemInstruction = instruction;
-            }
-            
-            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY! });
-            const imagePart = await fileToGenerativePart(imageFile);
-            
-            const responseStream = await ai.models.generateContentStream({
-                model: 'gemini-2.5-flash',
-                contents: { parts: [{ text: "Generate a caption for this image based on my persona." }, imagePart] },
-                config: {
-                    systemInstruction: systemInstruction,
-                }
-            });
-
-            for await (const chunk of responseStream) {
-            setCaption(prev => prev + chunk.text);
-            }
-
-        } catch (error) {
-            console.error("AI Caption generation failed:", error);
-            alert("Failed to generate caption. Please check the console for details.");
-        } finally {
-            setIsGenerating(false);
-        }
-    };
-
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        setErrors({});
+
+        const newErrors: { platform?: string; caption?: string; schedule?: string } = {};
+
+        if (selectedPlatforms.length === 0) {
+            newErrors.platform = 'Please select at least one platform.';
+        }
+        if (caption.trim() === '') {
+            newErrors.caption = 'A caption is required.';
+        }
+        if (publishMode === 'schedule' && scheduledAt <= new Date()) {
+            newErrors.schedule = 'Scheduled time must be in the future.';
+        }
+        
+        if (Object.keys(newErrors).length > 0) {
+            setErrors(newErrors);
+            return;
+        }
+        
         const finalMediaUrls = mediaPreviews.filter(p => p.url.startsWith('http')).map(p => p.url);
         const newMediaFiles = mediaFiles;
         
@@ -236,193 +190,196 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
             alert('Please upload at least one file.');
             return;
         }
-        if (selectedPlatforms.length === 0) {
-            alert('Please select at least one platform.');
-            return;
-        }
         
         onSubmit({
             caption,
             platforms: selectedPlatforms,
-            tags,
-            scheduledAt: scheduledAt.toISOString(),
+            tags: [], // Tags removed from UI, send empty array
+            scheduledAt: publishMode === 'now' ? new Date().toISOString() : scheduledAt.toISOString(),
             status: initialData?.status || 'scheduled',
-            // FIX: Added missing mediaUrls property to satisfy the Post type.
             mediaUrls: finalMediaUrls,
         }, newMediaFiles, finalMediaUrls);
     };
 
     if (!isOpen) return null;
     
-    const StepIndicator: React.FC<{ stepNum: number; title: string; description: string; isActive: boolean }> = ({ stepNum, title, description, isActive }) => (
-      <div className="flex items-start">
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-4 flex-shrink-0 ${isActive ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
-          {stepNum}
+    const MainPreview = () => {
+        if (mediaPreviews.length === 0) return null;
+        const firstItem = mediaPreviews[0];
+        if (firstItem.type === 'video') {
+            return <video src={firstItem.url} controls className="w-full h-auto max-h-[400px] object-contain rounded-lg bg-gray-900"></video>;
+        }
+        return <img src={firstItem.url} alt="preview" className="w-full h-auto max-h-[400px] object-contain rounded-lg"/>;
+    };
+    
+    const Thumbnails = () => (
+        <div className="flex flex-wrap gap-2 mt-2">
+            {mediaPreviews.map((preview, i) => (
+                <div key={i} className="relative w-16 h-16 border-2 border-transparent rounded-md overflow-hidden cursor-pointer hover:border-blue-500">
+                    {preview.type === 'image' ? (
+                        <img src={preview.url} alt="thumbnail" className="w-full h-full object-cover" />
+                    ) : (
+                        <div className="relative w-full h-full">
+                            <video src={preview.url} muted className="w-full h-full object-cover" />
+                             <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                               <PlayIcon className="w-6 h-6 text-white" />
+                            </div>
+                        </div>
+                    )}
+                    <button 
+                        type="button" 
+                        onClick={() => removeMedia(preview.url)}
+                        className="absolute top-0.5 right-0.5 bg-black bg-opacity-60 text-white rounded-full p-0.5 hover:bg-red-500 transition-colors"
+                        aria-label={`Remove media`}
+                    >
+                        <XIcon className="w-3 h-3" />
+                    </button>
+                </div>
+            ))}
+            <label htmlFor="modal-file-upload-thumb" className="w-16 h-16 border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center cursor-pointer hover:bg-gray-100">
+                <PlusIcon className="w-6 h-6 text-gray-400" />
+            </label>
+             <input type="file" multiple onChange={handleFileChange} className="hidden" id="modal-file-upload-thumb" />
         </div>
-        <div>
-          <h4 className={`font-semibold ${isActive ? 'text-gray-800' : 'text-gray-500'}`}>{title}</h4>
-          <p className="text-sm text-gray-400">{description}</p>
-        </div>
-      </div>
     );
-
+    
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex relative">
-                <button onClick={handleClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10">
-                    <XIcon className="w-6 h-6" />
-                </button>
-                
-                {/* Stepper */}
-                <div className="w-1/3 bg-gray-50 p-8 rounded-l-2xl border-r border-gray-200">
-                    <h2 className="text-2xl font-bold text-gray-800">{isEditing ? 'Edit Post' : 'Upload New work'}</h2>
-                    <p className="text-sm text-gray-500 mt-1 mb-8">Follow the simple 4 steps to complete.</p>
-                    <div className="space-y-4">
-                        <StepIndicator stepNum={1} title="Upload File" description="Upload files in JPG and PNG format" isActive={step >= 1} />
-                        <div className="h-6 border-l-2 border-gray-200 ml-4"></div>
-                        <StepIndicator stepNum={2} title="Caption" description="Write a description about this uploaded photo" isActive={step >= 2} />
-                         <div className="h-6 border-l-2 border-gray-200 ml-4"></div>
-                        <StepIndicator stepNum={3} title="Tags" description="Put work-related tags to be seen more" isActive={step >= 3} />
-                        <div className="h-6 border-l-2 border-gray-200 ml-4"></div>
-                        <StepIndicator stepNum={4} title="Overview" description="Finally, do a final check and publish your post" isActive={step >= 4} />
-                    </div>
-                </div>
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-75 flex justify-center items-center z-50 p-4 font-sans">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col relative">
+                <header className="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
+                    <h2 className="text-lg font-semibold text-gray-800">Share to social media</h2>
+                    <button onClick={handleClose} className="text-gray-400 hover:text-gray-600">
+                        <XIcon className="w-6 h-6" />
+                    </button>
+                </header>
 
-                {/* Content */}
-                <div className="w-2/3 p-8 flex flex-col">
-                    <form onSubmit={handleSubmit} className="flex-1 flex flex-col">
-                        <div className="flex-1">
-                           {step === 1 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-4">Upload File</h3>
-                                    <div onDragOver={handleDragOver} onDrop={handleDrop} className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center mb-4">
-                                        <p className="font-semibold">Upload File</p>
-                                        <p className="text-sm text-gray-500">Or</p>
-                                        <p className="text-sm text-gray-500">Drag and Drop file</p>
-                                        <input type="file" multiple onChange={handleFileChange} className="hidden" id="wizard-file-upload" />
-                                        <label htmlFor="wizard-file-upload" className="text-blue-600 font-semibold cursor-pointer text-sm hover:underline mt-2 inline-block">Browse</label>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2 p-1">
-                                        {mediaPreviews.map((preview, i) => (
-                                            <div key={i} className="relative flex-shrink-0 w-20 h-20 bg-gray-100 rounded-md overflow-hidden">
-                                                {preview.type === 'image' ? (
-                                                    <img src={preview.url} alt="preview" className="w-full h-full object-cover" />
-                                                ) : preview.type === 'video' ? (
-                                                    <div className="relative w-full h-full">
-                                                        <video src={preview.url} muted className="w-full h-full object-cover" />
-                                                        <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                                                           <PlayIcon className="w-8 h-8 text-white" />
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center">
-                                                        <FileIcon className="w-8 h-8 text-gray-400" />
-                                                    </div>
-                                                )}
-                                                <button 
-                                                    type="button" 
-                                                    onClick={() => removeMedia(preview.url)}
-                                                    className="absolute top-0.5 right-0.5 bg-black bg-opacity-50 text-white rounded-full p-0.5 hover:bg-opacity-75 transition-opacity"
-                                                    aria-label={`Remove media`}
-                                                >
-                                                    <XIcon className="w-3 h-3" />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            {step === 2 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-4">Caption & Platforms</h3>
-                                    <div>
-                                        <div className="flex justify-between items-center">
-                                            <label htmlFor="caption" className="block text-sm font-medium text-gray-700">Caption</label>
-                                            <button type="button" onClick={handleGenerateCaption} disabled={isGenerating} className="flex items-center text-sm font-semibold text-blue-600 hover:text-blue-800 disabled:text-gray-400">
-                                                <SparklesIcon className="w-4 h-4 mr-1"/>
-                                                {isGenerating ? 'Generating...' : 'Generate with AI'}
-                                            </button>
-                                        </div>
-                                        <textarea id="caption" value={caption} onChange={e => setCaption(e.target.value)} rows={5} className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="What's on your mind?"></textarea>
-                                    </div>
-                                    <div className="mt-4">
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Platform</label>
-                                        <div className="flex flex-wrap gap-3">
-                                            {Object.entries(platformDetails).map(([key, {icon: Icon}]) => (
-                                                <button key={key} type="button" onClick={() => togglePlatform(key as SocialPlatform)} className={`p-3 border rounded-lg transition-all ${selectedPlatforms.includes(key as SocialPlatform) ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-300 hover:border-blue-400'}`}>
-                                                    <Icon className="w-6 h-6" />
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                             {step === 3 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-4">Tags</h3>
-                                    <label htmlFor="tags" className="block text-sm font-medium text-gray-700">Add tags (comma or enter separated)</label>
-                                    <div className="mt-1 flex flex-wrap items-center gap-2 p-2 border border-gray-300 rounded-md">
-                                        {tags.map(tag => (
-                                            <span key={tag} className="flex items-center bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-1 rounded-full">
-                                                {tag}
-                                                <button type="button" onClick={() => removeTag(tag)} className="ml-1.5 text-blue-500 hover:text-blue-700">
-                                                    <XIcon className="w-3 h-3"/>
-                                                </button>
-                                            </span>
-                                        ))}
-                                        <input 
-                                            type="text" 
-                                            id="tags" 
-                                            value={tagInput} 
-                                            onChange={e => setTagInput(e.target.value)} 
-                                            onKeyDown={handleTagKeyDown}
-                                            placeholder="Add a tag..."
-                                            className="flex-grow bg-transparent outline-none p-1"
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                            {step === 4 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-4">Overview & Schedule</h3>
-                                    <div className="space-y-4 text-sm">
-                                        <p><strong>Platforms:</strong> {selectedPlatforms.join(', ') || 'None selected'}</p>
-                                        <p><strong>Tags:</strong> {tags.join(', ') || 'None'}</p>
-                                        <p><strong>Media:</strong> {mediaPreviews.length} file(s) ready.</p>
-                                        <div className="flex items-center space-x-4">
-                                            <div>
-                                                <label htmlFor="date" className="block text-sm font-medium text-gray-700">Date</label>
-                                                <input
-                                                    type="date"
-                                                    id="date"
-                                                    value={scheduledAt.toISOString().split('T')[0]}
-                                                    onChange={e => setScheduledAt(new Date(`${e.target.value}T${scheduledAt.toTimeString().split(' ')[0]}`))}
-                                                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="time" className="block text-sm font-medium text-gray-700">Time</label>
-                                                <input
-                                                    type="time"
-                                                    id="time"
-                                                    value={scheduledAt.toTimeString().split(' ')[0].substring(0, 5)}
-                                                    onChange={e => setScheduledAt(new Date(`${scheduledAt.toISOString().split('T')[0]}T${e.target.value}`))}
-                                                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
+                <form onSubmit={handleSubmit} className="flex-1 flex overflow-hidden">
+                    <div className="w-1/2 p-6 overflow-y-auto space-y-6">
+                        {/* Platform Selector */}
+                        <div>
+                            <div className="grid grid-cols-4 gap-3">
+                                {Object.entries(platformDetails).map(([key, {icon: Icon}]) => {
+                                    const platformKey = key as SocialPlatform;
+                                    const isConnected = connectedPlatforms.includes(platformKey);
+                                    
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            onClick={() => isConnected && togglePlatform(platformKey)}
+                                            disabled={!isConnected}
+                                            title={!isConnected ? `Connect ${platformKey} in 'Add Profile' page` : `Click to publish to ${platformKey}`}
+                                            className={`p-3 border-2 rounded-lg flex items-center justify-center transition-all duration-200 h-16
+                                                ${selectedPlatforms.includes(platformKey) 
+                                                    ? 'border-blue-500 bg-blue-50' 
+                                                    : 'border-gray-200 bg-white'
+                                                }
+                                                ${isConnected 
+                                                    ? 'hover:border-blue-400 cursor-pointer' 
+                                                    : 'grayscale opacity-60 cursor-not-allowed'
+                                                }
+                                            `}
+                                        >
+                                            <Icon className="w-8 h-8" />
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {errors.platform && <p className="text-red-500 text-xs mt-2">{errors.platform}</p>}
                         </div>
-                        <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200 mt-auto">
-                            <button type="button" onClick={handleClose} className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-                            {step > 1 && <button type="button" onClick={() => setStep(step - 1)} className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Back</button>}
-                            {step < 4 && <button type="button" onClick={() => setStep(step + 1)} className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Next</button>}
-                            {step === 4 && <button type="submit" disabled={isUploading} className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-400">{isUploading ? 'Saving...' : (isEditing ? 'Save Changes' : 'Schedule Post')}</button>}
+                        
+                        {/* Auto-detected Post Type */}
+                         {mediaType && (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Post Type</label>
+                                <div className="flex items-center space-x-4 mt-2">
+                                    {(['Image', 'Video'] as const).map(type => (
+                                        <label key={type} className="flex items-center text-sm">
+                                            <input type="radio" name="postType" value={type}
+                                                checked={mediaType === type}
+                                                disabled
+                                                className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                            <span className="ml-2 text-gray-500">{type}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <p className="text-xs text-gray-500 mt-1">Post type is automatically detected from your uploaded media.</p>
+                            </div>
+                        )}
+
+
+                        {/* Caption */}
+                        <div>
+                            <label htmlFor="caption" className="block text-sm font-medium text-gray-700">Caption</label>
+                            <textarea id="caption" value={caption} onChange={e => setCaption(e.target.value)} rows={5} className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="What's on your mind?"></textarea>
+                            {errors.caption && <p className="text-red-500 text-xs mt-1">{errors.caption}</p>}
                         </div>
-                    </form>
-                </div>
+                        
+                         {/* Scheduling */}
+                         <div>
+                            <div className="flex items-center space-x-4">
+                                <label className="flex items-center text-sm">
+                                    <input type="radio" name="publishMode" value="schedule"
+                                           checked={publishMode === 'schedule'}
+                                           onChange={() => setPublishMode('schedule')}
+                                           className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="ml-2 text-gray-700">Schedule</span>
+                                </label>
+                                 <label className="flex items-center text-sm">
+                                    <input type="radio" name="publishMode" value="now"
+                                           checked={publishMode === 'now'}
+                                           onChange={() => setPublishMode('now')}
+                                           className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" />
+                                    <span className="ml-2 text-gray-700">Publish now</span>
+                                     <InfoIcon className="w-4 h-4 text-gray-400 ml-1" title="Post will be published within the next minute."/>
+                                </label>
+                            </div>
+                             {publishMode === 'schedule' && (
+                                <div className="flex items-center space-x-2 mt-2 pl-6">
+                                    <input
+                                        type="date"
+                                        value={scheduledAt.toISOString().split('T')[0]}
+                                        onChange={e => setScheduledAt(new Date(`${e.target.value}T${scheduledAt.toTimeString().split(' ')[0]}`))}
+                                        className="block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                    />
+                                    <input
+                                        type="time"
+                                        value={scheduledAt.toTimeString().split(' ')[0].substring(0, 5)}
+                                        onChange={e => setScheduledAt(new Date(`${scheduledAt.toISOString().split('T')[0]}T${e.target.value}`))}
+                                        className="block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                    />
+                                </div>
+                            )}
+                            {errors.schedule && <p className="text-red-500 text-xs mt-2 pl-6">{errors.schedule}</p>}
+                         </div>
+
+                    </div>
+                    <div className="w-1/2 p-6 bg-gray-50 border-l border-gray-200 overflow-y-auto">
+                        {mediaPreviews.length > 0 ? (
+                            <div>
+                                <MainPreview />
+                                <Thumbnails />
+                            </div>
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-gray-300 rounded-lg">
+                                 <UploadIcon className="w-12 h-12 text-gray-400 mb-4" />
+                                 <h3 className="font-semibold text-gray-700">Upload your media</h3>
+                                 <p className="text-sm text-gray-500 mt-1">Drag & drop files or click to browse.</p>
+                                 <label htmlFor="modal-file-upload-main" className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 cursor-pointer">
+                                    Browse files
+                                 </label>
+                                 <input type="file" multiple onChange={handleFileChange} className="hidden" id="modal-file-upload-main" />
+                            </div>
+                        )}
+                    </div>
+                </form>
+
+                 <footer className="flex items-center justify-end p-4 border-t border-gray-200 flex-shrink-0 space-x-3 bg-gray-50 rounded-b-lg">
+                    <button type="button" className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50" disabled>Preview</button>
+                    <button type="button" onClick={handleSubmit} disabled={isUploading} className="px-5 py-2 text-sm font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 disabled:bg-gray-400">
+                        {isUploading ? 'Saving...' : (publishMode === 'now' ? 'Publish' : 'Schedule')}
+                    </button>
+                </footer>
             </div>
         </div>
     );
@@ -430,23 +387,24 @@ const UploadWizardModal: React.FC<UploadWizardProps> = ({ isOpen, onClose, onSub
 
 
 const Schedule: React.FC = () => {
-    const [currentDate, setCurrentDate] = useState(new Date());
-    const [posts, setPosts] = useState<Post[]>([]);
-    const [isWizardOpen, setIsWizardOpen] = useState(false);
-    const [editingPost, setEditingPost] = useState<Post | null>(null);
-    const [initialWizardDate, setInitialWizardDate] = useState(new Date());
-    const [isLoading, setIsLoading] = useState(true);
-    const [isUploading, setIsUploading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [currentDate, setCurrentDate] = React.useState(new Date());
+    const [posts, setPosts] = React.useState<Post[]>([]);
+    const [isWizardOpen, setIsWizardOpen] = React.useState(false);
+    const [editingPost, setEditingPost] = React.useState<Post | null>(null);
+    const [initialWizardDate, setInitialWizardDate] = React.useState(new Date());
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [isUploading, setIsUploading] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
+    const [connectedPlatforms, setConnectedPlatforms] = React.useState<SocialPlatform[]>([]);
 
-    const startOfWeek = useMemo(() => {
+    const startOfWeek = React.useMemo(() => {
         const date = new Date(currentDate);
         const day = date.getDay();
         const diff = date.getDate() - day + (day === 0 ? -6 : 0);
         return new Date(date.setDate(diff));
     }, [currentDate]);
 
-    useEffect(() => {
+    React.useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
                 return;
@@ -465,7 +423,7 @@ const Schedule: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    useEffect(() => {
+    React.useEffect(() => {
         setIsLoading(true);
         const user = auth.currentUser;
         if (!user) {
@@ -474,11 +432,25 @@ const Schedule: React.FC = () => {
             return;
         }
 
-        // FIX: Refactor Firebase calls to v8 compat syntax.
+        // Listener for connected platforms
+        const connectionDocRef = db.collection('users').doc(user.uid).collection('connection').doc('connection');
+        const unsubscribeConnections = connectionDocRef.onSnapshot(doc => {
+            const connected: SocialPlatform[] = [];
+            if (doc.exists) {
+                const data = doc.data()!;
+                if (data.Fb_ID) connected.push(SocialPlatform.FACEBOOK);
+                if (data.Insta_ID) connected.push(SocialPlatform.INSTAGRAM);
+                if (data.LinkedIn_Access_token) connected.push(SocialPlatform.LINKEDIN);
+                if (data.Thread_Access) connected.push(SocialPlatform.THREADS);
+            }
+            setConnectedPlatforms(connected);
+        });
+
+        // Listener for posts
         const postsCol = db.collection('posts');
         const q = postsCol.where("userId", "==", user.uid);
         
-        const unsubscribe = q.onSnapshot((querySnapshot) => {
+        const unsubscribePosts = q.onSnapshot((querySnapshot) => {
             const postsData: Post[] = [];
             querySnapshot.forEach((doc) => {
                 const data = doc.data();
@@ -498,7 +470,10 @@ const Schedule: React.FC = () => {
             setIsLoading(false);
         });
 
-        return () => unsubscribe();
+        return () => {
+            unsubscribeConnections();
+            unsubscribePosts();
+        }
     }, []);
     
     const handleCreatePostClick = (date: Date) => {
@@ -583,7 +558,7 @@ const Schedule: React.FC = () => {
     };
 
 
-    const weekDays = useMemo(() => {
+    const weekDays = React.useMemo(() => {
         return Array.from({ length: 7 }).map((_, i) => {
             const date = new Date(startOfWeek);
             date.setDate(startOfWeek.getDate() + i);
@@ -591,9 +566,9 @@ const Schedule: React.FC = () => {
         });
     }, [startOfWeek]);
 
-    const timeSlots = useMemo(() => Array.from({ length: 24 }).map((_, i) => `${i.toString().padStart(2, '0')}:00`), []);
+    const timeSlots = React.useMemo(() => Array.from({ length: 24 }).map((_, i) => `${i.toString().padStart(2, '0')}:00`), []);
 
-    const postsByDayAndHour = useMemo(() => {
+    const postsByDayAndHour = React.useMemo(() => {
         const grid: { [key: string]: Post[] } = {};
         posts.forEach(post => {
             if (post.scheduledAt) {
@@ -606,7 +581,7 @@ const Schedule: React.FC = () => {
         return grid;
     }, [posts]);
 
-    const changeWeek = useCallback((amount: number) => {
+    const changeWeek = React.useCallback((amount: number) => {
         setCurrentDate(current => {
             const newDate = new Date(current);
             newDate.setDate(newDate.getDate() + amount * 7);
@@ -723,13 +698,14 @@ const Schedule: React.FC = () => {
                  {error && <div className="absolute inset-0 bg-white bg-opacity-70 flex justify-center items-center text-red-500">{error}</div>}
             </div>
             
-            <UploadWizardModal 
+            <PostEditorModal 
                 isOpen={isWizardOpen} 
                 onClose={() => { setIsWizardOpen(false); setEditingPost(null); }} 
                 onSubmit={handleFormSubmit}
                 initialData={editingPost}
                 initialDate={initialWizardDate}
                 isUploading={isUploading}
+                connectedPlatforms={connectedPlatforms}
             />
         </div>
     );

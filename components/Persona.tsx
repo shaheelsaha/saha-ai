@@ -1,5 +1,5 @@
-
-import React, { useState, useEffect } from 'react';
+// FIX: Switched to namespace import for React to resolve JSX intrinsic element errors, which is necessary for this project's TypeScript configuration.
+import * as React from 'react';
 import firebase from 'firebase/compat/app';
 import { db } from '../firebaseConfig';
 // FIX: Refactor Firebase calls to v8 compat syntax.
@@ -12,13 +12,13 @@ interface PersonaProps {
 }
 
 const Persona: React.FC<PersonaProps> = ({ user }) => {
-    const [persona, setPersona] = useState<Partial<PersonaType>>({ name: '', characteristics: '', avoid: '' });
-    const [personaId, setPersonaId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+    const [persona, setPersona] = React.useState<Partial<PersonaType>>({ name: '', characteristics: '', avoid: '' });
+    const [personaId, setPersonaId] = React.useState<string | null>(null);
+    const [loading, setLoading] = React.useState(true);
+    const [saving, setSaving] = React.useState(false);
+    const [message, setMessage] = React.useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    useEffect(() => {
+    React.useEffect(() => {
         const fetchPersona = async () => {
             try {
                 // FIX: Refactor Firebase calls to v8 compat syntax.
